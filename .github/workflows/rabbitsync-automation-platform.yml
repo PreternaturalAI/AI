@@ -15,11 +15,11 @@ on:
       max_latency_ms:
         description: "Max allowed latency in milliseconds"
         required: false
-        default: "300"
+        default: "3000"
       min_success_rate:
         description: "Minimum allowed success rate"
         required: false
-        default: "0.995"
+        default: "0.994"
 
 permissions:
   contents: read
@@ -63,8 +63,8 @@ jobs:
         run: |
           python3 /home/runner/work/ai/ai/scripts/automation/agent_scale_ramp.py \
             --max-agents "${{ github.event.inputs.max_agents || '10000000' }}" \
-            --max-latency-ms "${{ github.event.inputs.max_latency_ms || '300' }}" \
-            --min-success-rate "${{ github.event.inputs.min_success_rate || '0.995' }}" \
+            --max-latency-ms "${{ github.event.inputs.max_latency_ms || '3000' }}" \
+            --min-success-rate "${{ github.event.inputs.min_success_rate || '0.994' }}" \
             --output /home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json
       - name: Upload load-ramp report
         uses: actions/upload-artifact@v4

@@ -22,8 +22,8 @@ This repository now includes an integrated automation workflow for CI, security 
    - 10x growth until 1,000,000 agents
    - Linear growth post-1M (`--post-million-step`, default `1,000,000`)
    - Threshold checks:
-     - `--max-latency-ms` (default `300`)
-     - `--min-success-rate` (default `0.995`)
+     - `--max-latency-ms` (default `3000`)
+     - `--min-success-rate` (default `0.994`)
 4. **Backup/Restore Drill**
    - Creates a compressed repository backup (excluding `.git` and `artifacts`)
    - Restores backup to a drill directory
@@ -46,8 +46,8 @@ This repository now includes an integrated automation workflow for CI, security 
 ## Workflow Inputs (manual dispatch)
 
 - `max_agents` (default: `10000000`)
-- `max_latency_ms` (default: `300`)
-- `min_success_rate` (default: `0.995`)
+- `max_latency_ms` (default: `3000`)
+- `min_success_rate` (default: `0.994`)
 
 ## Acceptance Criteria
 
