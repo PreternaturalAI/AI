@@ -1,0 +1,119 @@
+name: Rabbitsync Automation Platform
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      max_agents:
+        description: "Maximum simulated agent count"
+        required: false
+        default: "10000000"
+      max_latency_ms:
+        description: "Max allowed latency in milliseconds"
+        required: false
+        default: "300"
+      min_success_rate:
+        description: "Minimum allowed success rate"
+        required: false
+        default: "0.995"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci_build_and_test:
+    name: Swift Build & Test
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: swift build -v
+      - name: Test
+        run: swift test -v
+
+  dependency_review:
+    name: Dependency Security Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Dependency review
+        uses: actions/dependency-review-action@v4
+
+  load_ramp_simulation:
+    name: Load Ramp Simulation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run deterministic load ramp
+        run: |
+          python3 /home/runner/work/ai/ai/scripts/automation/agent_scale_ramp.py \
+            --max-agents "${{ github.event.inputs.max_agents || '10000000' }}" \
+            --max-latency-ms "${{ github.event.inputs.max_latency_ms || '300' }}" \
+            --min-success-rate "${{ github.event.inputs.min_success_rate || '0.995' }}" \
+            --output /home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json
+      - name: Upload load-ramp report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-scale-ramp-report
+          path: /home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json
+
+  backup_restore_drill:
+    name: Backup/Restore Drill
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run backup/restore drill
+        run: /home/runner/work/ai/ai/scripts/automation/backup_restore_drill.sh
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-drill-artifacts
+          path: /home/runner/work/ai/ai/artifacts/backup-drill
+
+  release_gate:
+    name: Release Gate
+    needs:
+      - ci_build_and_test
+      - load_ramp_simulation
+      - backup_restore_drill
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check gate status
+        run: |
+          build_status="${{ needs.ci_build_and_test.result }}"
+          ramp_status="${{ needs.load_ramp_simulation.result }}"
+          backup_status="${{ needs.backup_restore_drill.result }}"
+
+          echo "Build/Test: ${build_status}"
+          echo "Load Ramp: ${ramp_status}"
+          echo "Backup/Restore: ${backup_status}"
+
+          if [[ "${build_status}" != "success" || "${ramp_status}" != "success" || "${backup_status}" != "success" ]]; then
+            echo "Release gate failed." >&2
+            exit 1
+          fi
+
+      - name: Create GitHub release for tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
