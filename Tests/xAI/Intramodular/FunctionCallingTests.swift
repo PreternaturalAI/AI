@@ -8,6 +8,8 @@ final class FunctionCallingTests: XCTestCase {
     let llm: any LLMRequestHandling = client
     
     func testFunctionCalling() async throws {
+        try skipUnlessXAIAPIKey()
+        
         let messages: [AbstractLLM.ChatMessage] = [
             .system {
                 "You are a Metereologist Expert accurately giving weather data in fahrenheit at any given city around the world"
