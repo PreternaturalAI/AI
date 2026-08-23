@@ -10,7 +10,7 @@ import random
 import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
-from typing import Iterable, List
+from typing import List
 
 
 @dataclass
@@ -95,7 +95,7 @@ def run_simulation(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run deterministic scale-ramp simulation.")
-    parser.add_argument("--max-agents", type=int, default=10_000_000_000)
+    parser.add_argument("--max-agents", type=int, default=10_000_000)
     parser.add_argument("--post-million-step", type=int, default=1_000_000)
     parser.add_argument("--max-latency-ms", type=float, default=3000.0)
     parser.add_argument("--min-success-rate", type=float, default=0.994)

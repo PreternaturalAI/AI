@@ -56,21 +56,29 @@ jobs:
   load_ramp_simulation:
     name: Load Ramp Simulation
     runs-on: ubuntu-latest
+    env:
+      MAX_AGENTS: ${{ github.event.inputs.max_agents || '10000000' }}
+      MAX_LATENCY_MS: ${{ github.event.inputs.max_latency_ms || '3000' }}
+      MIN_SUCCESS_RATE: ${{ github.event.inputs.min_success_rate || '0.994' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Run deterministic load ramp
         run: |
-          python3 /home/runner/work/ai/ai/scripts/automation/agent_scale_ramp.py \
-            --max-agents "${{ github.event.inputs.max_agents || '10000000' }}" \
-            --max-latency-ms "${{ github.event.inputs.max_latency_ms || '3000' }}" \
-            --min-success-rate "${{ github.event.inputs.min_success_rate || '0.994' }}" \
-            --output /home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json
+          [[ "${MAX_AGENTS}" =~ ^[0-9]+$ ]] || { echo "Invalid max_agents input"; exit 1; }
+          [[ "${MAX_LATENCY_MS}" =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid max_latency_ms input"; exit 1; }
+          [[ "${MIN_SUCCESS_RATE}" =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid min_success_rate input"; exit 1; }
+
+          python3 "${GITHUB_WORKSPACE}/scripts/automation/agent_scale_ramp.py" \
+            --max-agents "${MAX_AGENTS}" \
+            --max-latency-ms "${MAX_LATENCY_MS}" \
+            --min-success-rate "${MIN_SUCCESS_RATE}" \
+            --output "${GITHUB_WORKSPACE}/artifacts/agent-scale-ramp-report.json"
       - name: Upload load-ramp report
         uses: actions/upload-artifact@v4
         with:
           name: agent-scale-ramp-report
-          path: /home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json
+          path: ${{ github.workspace }}/artifacts/agent-scale-ramp-report.json
 
   backup_restore_drill:
     name: Backup/Restore Drill
@@ -79,12 +87,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Run backup/restore drill
-        run: /home/runner/work/ai/ai/scripts/automation/backup_restore_drill.sh
+        run: "${GITHUB_WORKSPACE}/scripts/automation/backup_restore_drill.sh"
       - name: Upload backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: backup-drill-artifacts
-          path: /home/runner/work/ai/ai/artifacts/backup-drill
+          path: ${{ github.workspace }}/artifacts/backup-drill
 
   release_gate:
     name: Release Gate
@@ -112,8 +120,8 @@ jobs:
             exit 1
           fi
 
-      - name: Create GitHub release for tags
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub release for tags
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true

@@ -4,11 +4,11 @@ This repository now includes an integrated automation workflow for CI, security 
 
 ## Scope
 
-- Repository scope: `/home/runner/work/ai/ai`
-- Workflow file: `/home/runner/work/ai/ai/.github/workflows/rabbitsync-automation-platform.yml`
+- Repository scope: this repository checkout
+- Workflow file: `.github/workflows/rabbitsync-automation-platform.yml`
 - Automation scripts:
-  - `/home/runner/work/ai/ai/scripts/automation/agent_scale_ramp.py`
-  - `/home/runner/work/ai/ai/scripts/automation/backup_restore_drill.sh`
+  - `scripts/automation/agent_scale_ramp.py`
+  - `scripts/automation/backup_restore_drill.sh`
 
 ## What It Runs
 
@@ -35,17 +35,17 @@ This repository now includes an integrated automation workflow for CI, security 
 ## Expected Outputs
 
 - Load simulation report:
-  - `/home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json`
+  - `artifacts/agent-scale-ramp-report.json`
 - Backup drill artifacts:
-  - `/home/runner/work/ai/ai/artifacts/backup-drill/repo-backup.tgz`
-  - `/home/runner/work/ai/ai/artifacts/backup-drill/restore/...`
+  - `artifacts/backup-drill/repo-backup.tgz`
+  - `artifacts/backup-drill/restore/...`
 - GitHub Actions artifacts:
   - `agent-scale-ramp-report`
   - `backup-drill-artifacts`
 
 ## Workflow Inputs (manual dispatch)
 
-- `max_agents` (default: `10000000`)
+- `max_agents` (workflow default: `10000000`)
 - `max_latency_ms` (default: `3000`)
 - `min_success_rate` (default: `0.994`)
 
@@ -62,6 +62,6 @@ The workflow is considered **done/passing** when all of the following are true:
 ## Local Verification
 
 ```bash
-python3 /home/runner/work/ai/ai/scripts/automation/agent_scale_ramp.py --max-agents 1000000 --output /home/runner/work/ai/ai/artifacts/agent-scale-ramp-report.json
-/home/runner/work/ai/ai/scripts/automation/backup_restore_drill.sh
+python3 scripts/automation/agent_scale_ramp.py --max-agents 1000000 --output artifacts/agent-scale-ramp-report.json
+scripts/automation/backup_restore_drill.sh
 ```
