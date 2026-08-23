@@ -12,7 +12,7 @@ final class FunctionCallingTests: XCTestCase {
         
         let messages: [AbstractLLM.ChatMessage] = [
             .system {
-                "You are a Metereologist Expert accurately giving weather data in fahrenheit at any given city around the world"
+                "You are a Meteorologist Expert accurately giving weather data in fahrenheit at any given city around the world"
             },
             .user {
                 "What is the weather in San Francisco, CA?"
