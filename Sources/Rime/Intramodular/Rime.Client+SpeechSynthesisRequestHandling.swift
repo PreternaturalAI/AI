@@ -16,11 +16,13 @@ extension Rime.Client: SpeechSynthesisRequestHandling {
     }
     
     public func speech(for text: String, voiceID: String, voiceSettings: AbstractVoiceSettings, model: String) async throws -> Data {
+        let model = Rime.Model(rawValue: model) ?? .mist
+        
         return try await streamTextToSpeech(
             text: text,
             voice: voiceID,
             outputAudio: .MP3,
-            model: .mist
+            model: model
         )
     }
     
