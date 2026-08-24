@@ -98,6 +98,9 @@ def evaluate_stage(
 
 
 def aggregate_stage_samples(samples: list[StageResult]) -> StageResult:
+    if not samples:
+        raise ValueError("samples must not be empty")
+
     agents = samples[0].agents
     latency_ms = sum(sample.latency_ms for sample in samples) / len(samples)
     p95_latency_ms = max(sample.p95_latency_ms for sample in samples)
