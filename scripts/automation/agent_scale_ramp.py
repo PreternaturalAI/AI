@@ -100,7 +100,7 @@ def evaluate_stage(
 def aggregate_stage_samples(samples: list[StageResult]) -> StageResult:
     agents = samples[0].agents
     latency_ms = sum(sample.latency_ms for sample in samples) / len(samples)
-    p95_latency_ms = sum(sample.p95_latency_ms for sample in samples) / len(samples)
+    p95_latency_ms = max(sample.p95_latency_ms for sample in samples)
     success_rate = sum(sample.success_rate for sample in samples) / len(samples)
     throughput_ops_per_sec = sum(sample.throughput_ops_per_sec for sample in samples) / len(samples)
 
@@ -212,6 +212,8 @@ def validate_config(args: argparse.Namespace) -> None:
         raise ValueError("max_latency_ms must be > 0")
     if args.max_p95_latency_ms <= 0:
         raise ValueError("max_p95_latency_ms must be > 0")
+    if args.max_p95_latency_ms < args.max_latency_ms:
+        raise ValueError("max_p95_latency_ms must be >= max_latency_ms")
     if not 0 < args.min_success_rate <= 1:
         raise ValueError("min_success_rate must be between 0 and 1")
     if args.min_throughput_ops_per_sec <= 0:
