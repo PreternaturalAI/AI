@@ -95,6 +95,12 @@ let package = Package(
                 "VoyageAI"
             ]
         ),
+        .library(
+            name: "xAI",
+            targets: [
+                "xAI"
+            ]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/vmanot/CorePersistence.git", branch: "main"),
@@ -372,6 +378,21 @@ let package = Package(
             ]
         ),
         .target(
+            name: "xAI",
+            dependencies: [
+                "CorePersistence",
+                "CoreMI",
+                "LargeLanguageModels",
+                "Merge",
+                "NetworkKit",
+                "Swallow"
+            ],
+            path: "Sources/xAI",
+            swiftSettings: [
+                .enableExperimentalFeature("AccessLevelOnImport")
+            ]
+        ),
+        .target(
             name: "HuggingFace",
             dependencies: [
                 "CoreMI",
@@ -401,6 +422,7 @@ let package = Package(
                 "OpenAI",
                 "Swallow",
                 "NeetsAI",
+                "xAI",
             ],
             path: "Sources/AI",
             swiftSettings: [
@@ -574,6 +596,18 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "xAITests",
+            dependencies: [
+                "AI",
+                "Swallow",
+                "xAI"
+            ],
+            path: "Tests/xAI",
+            swiftSettings: [
+                .enableExperimentalFeature("AccessLevelOnImport")
+            ]
+        ),
+        .testTarget(
             name: "TogetherAITests",
             dependencies: [
                 "AI",
@@ -586,4 +620,3 @@ let package = Package(
         )
     ]
 )
-
