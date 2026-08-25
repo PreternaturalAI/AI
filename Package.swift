@@ -422,6 +422,7 @@ let package = Package(
                 "OpenAI",
                 "Swallow",
                 "NeetsAI",
+                "xAI",
             ],
             path: "Sources/AI",
             swiftSettings: [
@@ -590,6 +591,18 @@ let package = Package(
                 "Swallow"
             ],
             path: "Tests/HumeAI",
+            swiftSettings: [
+                .enableExperimentalFeature("AccessLevelOnImport")
+            ]
+        ),
+        .testTarget(
+            name: "xAITests",
+            dependencies: [
+                "AI",
+                "Swallow",
+                "xAI"
+            ],
+            path: "Tests/xAI",
             swiftSettings: [
                 .enableExperimentalFeature("AccessLevelOnImport")
             ]
