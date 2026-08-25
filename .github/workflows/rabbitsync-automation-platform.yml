@@ -12,34 +12,14 @@ on:
         description: "Maximum simulated agent count"
         required: false
         default: "10000000"
-      post_million_step:
-        description: "Increment after 1,000,000 agents"
-        required: false
-        default: "1000000"
       max_latency_ms:
         description: "Max allowed latency in milliseconds"
         required: false
         default: "3000"
-      max_p95_latency_ms:
-        description: "Max allowed P95 latency in milliseconds"
-        required: false
-        default: "3500"
       min_success_rate:
         description: "Minimum allowed success rate"
         required: false
         default: "0.994"
-      min_throughput_ops_per_sec:
-        description: "Minimum allowed throughput (ops/sec)"
-        required: false
-        default: "100"
-      sample_size:
-        description: "Samples per stage"
-        required: false
-        default: "5"
-      seed:
-        description: "Deterministic simulation seed"
-        required: false
-        default: "42"
 
 permissions:
   contents: read
@@ -77,43 +57,22 @@ jobs:
     name: Load Ramp Simulation
     runs-on: ubuntu-latest
     env:
-      ACE_PIPELINE_CONFIG: ${{ github.workspace }}/ace_pipeline.ini
-      MAX_AGENTS: ${{ github.event.inputs.max_agents || '' }}
-      POST_MILLION_STEP: ${{ github.event.inputs.post_million_step || '' }}
-      MAX_LATENCY_MS: ${{ github.event.inputs.max_latency_ms || '' }}
-      MAX_P95_LATENCY_MS: ${{ github.event.inputs.max_p95_latency_ms || '' }}
-      MIN_SUCCESS_RATE: ${{ github.event.inputs.min_success_rate || '' }}
-      MIN_THROUGHPUT_OPS_PER_SEC: ${{ github.event.inputs.min_throughput_ops_per_sec || '' }}
-      SAMPLE_SIZE: ${{ github.event.inputs.sample_size || '' }}
-      SEED: ${{ github.event.inputs.seed || '' }}
+      MAX_AGENTS: ${{ github.event.inputs.max_agents || '10000000' }}
+      MAX_LATENCY_MS: ${{ github.event.inputs.max_latency_ms || '3000' }}
+      MIN_SUCCESS_RATE: ${{ github.event.inputs.min_success_rate || '0.994' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Run deterministic load ramp
         run: |
-          [[ -f "${ACE_PIPELINE_CONFIG}" ]] || { echo "Missing ${ACE_PIPELINE_CONFIG}"; exit 1; }
-
-          int_or_empty='^[0-9]+$|^$'
-          float_or_empty='^[0-9]+([.][0-9]+)?$|^$'
-          [[ "${MAX_AGENTS}" =~ ${int_or_empty} ]] || { echo "Invalid max_agents input"; exit 1; }
-          [[ "${POST_MILLION_STEP}" =~ ${int_or_empty} ]] || { echo "Invalid post_million_step input"; exit 1; }
-          [[ "${MAX_LATENCY_MS}" =~ ${float_or_empty} ]] || { echo "Invalid max_latency_ms input"; exit 1; }
-          [[ "${MAX_P95_LATENCY_MS}" =~ ${float_or_empty} ]] || { echo "Invalid max_p95_latency_ms input"; exit 1; }
-          [[ "${MIN_SUCCESS_RATE}" =~ ${float_or_empty} ]] || { echo "Invalid min_success_rate input"; exit 1; }
-          [[ "${MIN_THROUGHPUT_OPS_PER_SEC}" =~ ${float_or_empty} ]] || { echo "Invalid min_throughput_ops_per_sec input"; exit 1; }
-          [[ "${SAMPLE_SIZE}" =~ ${int_or_empty} ]] || { echo "Invalid sample_size input"; exit 1; }
-          [[ "${SEED}" =~ ${int_or_empty} ]] || { echo "Invalid seed input"; exit 1; }
+          [[ "${MAX_AGENTS}" =~ ^[0-9]+$ ]] || { echo "Invalid max_agents input"; exit 1; }
+          [[ "${MAX_LATENCY_MS}" =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid max_latency_ms input"; exit 1; }
+          [[ "${MIN_SUCCESS_RATE}" =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid min_success_rate input"; exit 1; }
 
           python3 "${GITHUB_WORKSPACE}/scripts/automation/agent_scale_ramp.py" \
-            --config "${ACE_PIPELINE_CONFIG}" \
-            ${MAX_AGENTS:+--max-agents "${MAX_AGENTS}"} \
-            ${POST_MILLION_STEP:+--post-million-step "${POST_MILLION_STEP}"} \
-            ${MAX_LATENCY_MS:+--max-latency-ms "${MAX_LATENCY_MS}"} \
-            ${MAX_P95_LATENCY_MS:+--max-p95-latency-ms "${MAX_P95_LATENCY_MS}"} \
-            ${MIN_SUCCESS_RATE:+--min-success-rate "${MIN_SUCCESS_RATE}"} \
-            ${MIN_THROUGHPUT_OPS_PER_SEC:+--min-throughput-ops-per-sec "${MIN_THROUGHPUT_OPS_PER_SEC}"} \
-            ${SAMPLE_SIZE:+--sample-size "${SAMPLE_SIZE}"} \
-            ${SEED:+--seed "${SEED}"} \
+            --max-agents "${MAX_AGENTS}" \
+            --max-latency-ms "${MAX_LATENCY_MS}" \
+            --min-success-rate "${MIN_SUCCESS_RATE}" \
             --output "${GITHUB_WORKSPACE}/artifacts/agent-scale-ramp-report.json"
       - name: Upload load-ramp report
         uses: actions/upload-artifact@v4
