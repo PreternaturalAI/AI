@@ -9,7 +9,7 @@ This document summarizes the package architecture as defined in `Package.swift`.
 2. **LLM abstraction layer**
    - `LargeLanguageModels`
 3. **Provider layer**
-   - `Anthropic`, `Cohere`, `ElevenLabs`, `Groq`, `HuggingFace`, `HumeAI`, `Jina`, `Mistral`, `NeetsAI`, `Ollama`, `OpenAI`, `Perplexity`, `PlayHT`, `Rime`, `TogetherAI`, `VoyageAI`, `_Gemini`
+   - `Anthropic`, `Cohere`, `ElevenLabs`, `Groq`, `HuggingFace`, `HumeAI`, `Jina`, `Mistral`, `NeetsAI`, `Ollama`, `OpenAI`, `Perplexity`, `PlayHT`, `Rime`, `TogetherAI`, `VoyageAI`, `_Gemini`, `xAI` *(source-only, not yet a declared Package.swift target)*
 4. **Umbrella layer**
    - `AI`
 
@@ -78,8 +78,8 @@ graph TD
     AI --> Ollama
     AI --> OpenAI
 
+    AI --> NeetsAI
     AI -. standalone product .-> HumeAI
-    AI -. standalone product .-> NeetsAI
     AI -. standalone product .-> Perplexity
     AI -. standalone product .-> PlayHT
     AI -. standalone product .-> Rime
@@ -87,7 +87,7 @@ graph TD
     AI -. standalone product .-> VoyageAI
     AI -. standalone product .-> _Gemini
 ```
-> Note: The `AI` umbrella target currently depends on `CoreMI`, `LargeLanguageModels`, `Anthropic`, `Cohere`, `ElevenLabs`, `Groq`, `HuggingFace`, `Jina`, `Mistral`, `Ollama`, and `OpenAI`. Other provider modules in this repository are distributed as standalone products and are not re-exported by `AI` in `Package.swift`.
+> Note: The `AI` umbrella target currently depends on `CoreMI`, `LargeLanguageModels`, `Anthropic`, `Cohere`, `ElevenLabs`, `Groq`, `HuggingFace`, `Jina`, `Mistral`, `NeetsAI`, `Ollama`, and `OpenAI`. Other provider modules in this repository are distributed as standalone products and are not re-exported by `AI` in `Package.swift`.
 
 > Note: `HuggingFace` intentionally differs from most provider modules: in `Package.swift` it depends on `CoreMI` and `Swallow`, and does not depend on `LargeLanguageModels`.
 

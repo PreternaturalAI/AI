@@ -146,3 +146,252 @@ extension AbstractLLM {
         }
     }
 }
+
+// MARK: - Automation environment & simulation
+
+extension AbstractLLM {
+    /// A high-level goal for an agent run.
+    public struct AgentGoal: Sendable, Hashable {
+        public let name: String
+        public let objective: String
+        public let successCriteria: String
+
+        public init(name: String, objective: String, successCriteria: String) {
+            self.name = name
+            self.objective = objective
+            self.successCriteria = successCriteria
+        }
+    }
+
+    /// A concrete task that contributes toward a goal.
+    public struct AgentTask: Sendable, Hashable {
+        public let id: String
+        public let name: String
+        public let description: String
+        public let expectedOutcome: String
+
+        public init(
+            id: String? = nil,
+            name: String,
+            description: String,
+            expectedOutcome: String
+        ) {
+            self.id = id ?? UUID().uuidString
+            self.name = name
+            self.description = description
+            self.expectedOutcome = expectedOutcome
+        }
+    }
+
+    /// Shared context that describes execution constraints and integrations.
+    public struct AgentRunContext: Sendable, Hashable {
+        public let environmentSummary: String
+        public let integrations: [String]
+        public let constraints: [String]
+
+        public init(
+            environmentSummary: String,
+            integrations: [String] = [],
+            constraints: [String] = []
+        ) {
+            self.environmentSummary = environmentSummary
+            self.integrations = integrations
+            self.constraints = constraints
+        }
+    }
+
+    /// A structured output of a goal/task run through the pipeline.
+    public struct AgentExecutionBlueprint: Sendable, Hashable {
+        public let goal: AgentGoal
+        public let tasks: [AgentTask]
+        public let context: AgentRunContext
+        public let observation: String
+        public let research: String
+        public let decision: String
+        public let orderedActions: [String]
+    }
+
+    /// A simulation scenario to validate the planned execution path.
+    public struct AgentSimulationScenario: Sendable, Hashable {
+        public let name: String
+        public let input: String
+        public let assumptions: [String]
+
+        public init(
+            name: String,
+            input: String,
+            assumptions: [String] = []
+        ) {
+            self.name = name
+            self.input = input
+            self.assumptions = assumptions
+        }
+    }
+
+    /// Result of simulating a specific scenario.
+    public struct AgentSimulationResult: Sendable, Hashable {
+        public let scenario: AgentSimulationScenario
+        public let blueprint: AgentExecutionBlueprint
+    }
+
+    /// A configurable execution environment for task/goal automation.
+    public struct AgentAutomationEnvironment: Sendable {
+        public let pipeline: AgentPipeline
+
+        public init(pipeline: AgentPipeline) {
+            self.pipeline = pipeline
+        }
+
+        public init(
+            observer: any LLMAgentStage = ObserverStage(),
+            researcher: any LLMAgentStage = ResearchStage(),
+            decisionMaker: any LLMAgentStage = DecisionStage(),
+            llm: any LLMRequestHandling
+        ) {
+            self.pipeline = AgentPipeline(
+                observer: observer,
+                researcher: researcher,
+                decisionMaker: decisionMaker,
+                llm: llm
+            )
+        }
+
+        /// Execute a goal with tasks and context, returning a structured blueprint.
+        public func execute(
+            goal: AgentGoal,
+            tasks: [AgentTask],
+            context: AgentRunContext
+        ) async throws -> AgentExecutionBlueprint {
+            let input = Self.composeInput(
+                goal: goal,
+                tasks: tasks,
+                context: context
+            )
+
+            let result = try await pipeline.run(input: input)
+
+            return AgentExecutionBlueprint(
+                goal: goal,
+                tasks: tasks,
+                context: context,
+                observation: result.observation,
+                research: result.research,
+                decision: result.decision,
+                orderedActions: Self.extractOrderedActions(from: result.decision)
+            )
+        }
+
+        /// Simulate multiple scenarios against the same goal and task blueprint.
+        public func simulate(
+            goal: AgentGoal,
+            tasks: [AgentTask],
+            context: AgentRunContext,
+            scenarios: [AgentSimulationScenario]
+        ) async throws -> [AgentSimulationResult] {
+            let indexedResults = try await withThrowingTaskGroup(
+                of: (Int, AgentSimulationResult).self,
+                returning: [(Int, AgentSimulationResult)].self
+            ) { group in
+                for (index, scenario) in scenarios.enumerated() {
+                    group.addTask {
+                        let scenarioContext = AgentRunContext(
+                            environmentSummary: "\(context.environmentSummary)\nScenario: \(scenario.name)\nScenario Input: \(scenario.input)",
+                            integrations: context.integrations,
+                            constraints: context.constraints + scenario.assumptions
+                        )
+
+                        let blueprint = try await execute(
+                            goal: goal,
+                            tasks: tasks,
+                            context: scenarioContext
+                        )
+
+                        return (
+                            index,
+                            AgentSimulationResult(
+                                scenario: scenario,
+                                blueprint: blueprint
+                            )
+                        )
+                    }
+                }
+
+                var results: [(Int, AgentSimulationResult)] = []
+                results.reserveCapacity(scenarios.count)
+
+                for try await item in group {
+                    results.append(item)
+                }
+
+                return results
+            }
+
+            return indexedResults
+                .sorted(by: { $0.0 < $1.0 })
+                .map(\.1)
+        }
+    }
+}
+
+extension AbstractLLM.AgentAutomationEnvironment {
+    private static func composeInput(
+        goal: AbstractLLM.AgentGoal,
+        tasks: [AbstractLLM.AgentTask],
+        context: AbstractLLM.AgentRunContext
+    ) -> String {
+        let taskLines = tasks.map { task in
+            "- [\(task.id)] \(task.name): \(task.description) | expected outcome: \(task.expectedOutcome)"
+        }.joined(separator: "\n")
+
+        let integrations = context.integrations.isEmpty
+            ? "none"
+            : context.integrations.joined(separator: ", ")
+        let constraints = context.constraints.isEmpty
+            ? "none"
+            : context.constraints.joined(separator: ", ")
+
+        return """
+        Goal name: \(goal.name)
+        Objective: \(goal.objective)
+        Success criteria: \(goal.successCriteria)
+
+        Environment:
+        \(context.environmentSummary)
+
+        Integrations: \(integrations)
+        Constraints: \(constraints)
+
+        Tasks:
+        \(taskLines)
+        """
+    }
+
+    private static func extractOrderedActions(from decision: String) -> [String] {
+        let lines = decision.split(separator: "\n").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        let actions = lines
+            .compactMap { line -> String? in
+                guard !line.isEmpty else {
+                    return nil
+                }
+
+                let bulletStripped = line.trimmingCharacters(in: CharacterSet(charactersIn: "-•* \t"))
+                let numberPattern = #"^\d+[\.\)]\s*"#
+                let hasBulletPrefix = line.first.map { "-•*".contains($0) } ?? false
+                let numberRange = bulletStripped.range(of: numberPattern, options: .regularExpression)
+                let normalized: String = {
+                    guard let range = numberRange else {
+                        return bulletStripped
+                    }
+                    return String(bulletStripped[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                }()
+
+                guard !normalized.isEmpty else {
+                    return nil
+                }
+
+                return (hasBulletPrefix || numberRange != nil) ? normalized : nil
+            }
+
+        return actions
+    }
+}

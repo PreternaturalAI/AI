@@ -6,6 +6,7 @@ Guides for the **AI** Swift package ([PreternaturalAI/AI](https://github.com/Pre
 |----------|----------|-------------|
 | [../README.md](../README.md) | Everyone | Install, usage examples, architecture summary, dependency graph, roadmap |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Contributors & integrators | Layers, products vs targets, Mermaid graphs, protocol matrix, tests |
+| [operations/RABBITSYNC_AUTOMATION_PLATFORM.md](operations/RABBITSYNC_AUTOMATION_PLATFORM.md) | Contributors & release managers | CI/security/load-ramp/backup-release gate automation behavior and acceptance criteria |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Contributors | Setup, PR process, adding providers |
 | [../CHANGELOG.md](../CHANGELOG.md) | Everyone | Notable changes |
 | [../LICENSE](../LICENSE) | Everyone | MIT |
