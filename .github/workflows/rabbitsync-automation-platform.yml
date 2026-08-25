@@ -1,0 +1,127 @@
+name: Rabbitsync Automation Platform
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      max_agents:
+        description: "Maximum simulated agent count"
+        required: false
+        default: "10000000"
+      max_latency_ms:
+        description: "Max allowed latency in milliseconds"
+        required: false
+        default: "3000"
+      min_success_rate:
+        description: "Minimum allowed success rate"
+        required: false
+        default: "0.994"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci_build_and_test:
+    name: Swift Build & Test
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: swift build -v
+      - name: Test
+        run: swift test -v
+
+  dependency_review:
+    name: Dependency Security Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Dependency review
+        uses: actions/dependency-review-action@v4
+
+  load_ramp_simulation:
+    name: Load Ramp Simulation
+    runs-on: ubuntu-latest
+    env:
+      MAX_AGENTS: ${{ github.event.inputs.max_agents || '10000000' }}
+      MAX_LATENCY_MS: ${{ github.event.inputs.max_latency_ms || '3000' }}
+      MIN_SUCCESS_RATE: ${{ github.event.inputs.min_success_rate || '0.994' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run deterministic load ramp
+        run: |
+          [[ "${MAX_AGENTS}" =~ ^[0-9]+$ ]] || { echo "Invalid max_agents input"; exit 1; }
+          [[ "${MAX_LATENCY_MS}" =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid max_latency_ms input"; exit 1; }
+          [[ "${MIN_SUCCESS_RATE}" =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid min_success_rate input"; exit 1; }
+
+          python3 "${GITHUB_WORKSPACE}/scripts/automation/agent_scale_ramp.py" \
+            --max-agents "${MAX_AGENTS}" \
+            --max-latency-ms "${MAX_LATENCY_MS}" \
+            --min-success-rate "${MIN_SUCCESS_RATE}" \
+            --output "${GITHUB_WORKSPACE}/artifacts/agent-scale-ramp-report.json"
+      - name: Upload load-ramp report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-scale-ramp-report
+          path: ${{ github.workspace }}/artifacts/agent-scale-ramp-report.json
+
+  backup_restore_drill:
+    name: Backup/Restore Drill
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run backup/restore drill
+        run: "${GITHUB_WORKSPACE}/scripts/automation/backup_restore_drill.sh"
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-drill-artifacts
+          path: ${{ github.workspace }}/artifacts/backup-drill
+
+  release_gate:
+    name: Release Gate
+    needs:
+      - ci_build_and_test
+      - load_ramp_simulation
+      - backup_restore_drill
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check gate status
+        run: |
+          build_status="${{ needs.ci_build_and_test.result }}"
+          ramp_status="${{ needs.load_ramp_simulation.result }}"
+          backup_status="${{ needs.backup_restore_drill.result }}"
+
+          echo "Build/Test: ${build_status}"
+          echo "Load Ramp: ${ramp_status}"
+          echo "Backup/Restore: ${backup_status}"
+
+          if [[ "${build_status}" != "success" || "${ramp_status}" != "success" || "${backup_status}" != "success" ]]; then
+            echo "Release gate failed." >&2
+            exit 1
+          fi
+
+      - name: Publish GitHub release for tags
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
