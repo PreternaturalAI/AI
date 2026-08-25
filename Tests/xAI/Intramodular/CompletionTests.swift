@@ -9,13 +9,11 @@ final class CompletionTests: XCTestCase {
     let llm: any LLMRequestHandling = client
     
     func testChatCompletionsGrokBeta() async throws {
-        try skipUnlessXAIAPIKey()
         let result = try await resultForModel(xAI.Model.grok_beta)
         print(result) // "Hey! What's up with you?"
     }
     
     func testChatCompletionsGrokVisionBeta() async throws {
-        try skipUnlessXAIAPIKey()
         let result = try await resultForModel(xAI.Model.grok_vision_beta)
         print(result) // "Hey! How can I help you today?"
     }
@@ -42,3 +40,4 @@ final class CompletionTests: XCTestCase {
         return result
     }
 }
+
