@@ -42,6 +42,12 @@ let package = Package(
             ]
         ),
         .library(
+            name: "ElevenLabs",
+            targets: [
+                "ElevenLabs"
+            ]
+        ),
+        .library(
             name: "HumeAI",
             targets: [
                 "HumeAI"
@@ -89,9 +95,16 @@ let package = Package(
                 "VoyageAI"
             ]
         ),
+        .library(
+            name: "xAI",
+            targets: [
+                "xAI"
+            ]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/vmanot/CorePersistence.git", branch: "main"),
+        .package(url: "https://github.com/vmanot/Media", branch: "main"),
         .package(url: "https://github.com/vmanot/Merge.git", branch: "master"),
         .package(url: "https://github.com/vmanot/NetworkKit.git", branch: "master"),
         .package(url: "https://github.com/vmanot/Swallow.git", branch: "master"),
@@ -115,7 +128,7 @@ let package = Package(
                 "Merge",
                 "NetworkKit",
                 "Swallow",
-                "SwiftUIX",
+                "SwiftUIX"
             ],
             path: "Sources/LargeLanguageModels",
             resources: [
@@ -191,7 +204,8 @@ let package = Package(
                 "LargeLanguageModels",
                 "Merge",
                 "NetworkKit",
-                "Swallow"
+                "Swallow",
+                "Media"
             ],
             path: "Sources/_Gemini",
             swiftSettings: [
@@ -364,6 +378,21 @@ let package = Package(
             ]
         ),
         .target(
+            name: "xAI",
+            dependencies: [
+                "CorePersistence",
+                "CoreMI",
+                "LargeLanguageModels",
+                "Merge",
+                "NetworkKit",
+                "Swallow"
+            ],
+            path: "Sources/xAI",
+            swiftSettings: [
+                .enableExperimentalFeature("AccessLevelOnImport")
+            ]
+        ),
+        .target(
             name: "HuggingFace",
             dependencies: [
                 "CoreMI",
@@ -392,6 +421,8 @@ let package = Package(
                 "Ollama",
                 "OpenAI",
                 "Swallow",
+                "NeetsAI",
+                "xAI",
             ],
             path: "Sources/AI",
             swiftSettings: [
@@ -563,7 +594,29 @@ let package = Package(
             swiftSettings: [
                 .enableExperimentalFeature("AccessLevelOnImport")
             ]
+        ),
+        .testTarget(
+            name: "xAITests",
+            dependencies: [
+                "AI",
+                "Swallow",
+                "xAI"
+            ],
+            path: "Tests/xAI",
+            swiftSettings: [
+                .enableExperimentalFeature("AccessLevelOnImport")
+            ]
+        ),
+        .testTarget(
+            name: "TogetherAITests",
+            dependencies: [
+                "AI",
+                "Swallow"
+            ],
+            path: "Tests/TogetherAI",
+            swiftSettings: [
+                .enableExperimentalFeature("AccessLevelOnImport")
+            ]
         )
     ]
 )
-
