@@ -1,4 +1,4 @@
-> 🕴️[!IMPORTANT]
+>🕴️[!IMPORTANT]
 > This package is presently in its alpha stage of development (2026-03-04).
 
 #### Supported Platforms
@@ -46,6 +46,7 @@ The definitive, open-source Swift framework for interfacing with generative AI.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Rabbitsync Automation Platform](docs/operations/RABBITSYNC_AUTOMATION_PLATFORM.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
@@ -762,6 +763,7 @@ return embeddings.data.first?.embedding.description
 |----------|----------|
 | **[docs/README.md](docs/README.md)** | Documentation index |
 | **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Full architecture, products vs targets, Mermaid graph, protocol matrix, tests |
+| **[docs/operations/RABBITSYNC_AUTOMATION_PLATFORM.md](docs/operations/RABBITSYNC_AUTOMATION_PLATFORM.md)** | CI, security, load-ramp, backup/restore, and release gate automation |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Dev setup, coding guidelines, how to add a provider |
 | **[CHANGELOG.md](CHANGELOG.md)** | Release notes and unreleased changes |
 | **[LICENSE](LICENSE)** | MIT License text |
