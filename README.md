@@ -1,4 +1,4 @@
-> 🕴️[!IMPORTANT]
+>🕴️[!IMPORTANT]
 > This package is presently in its alpha stage of development (2026-03-04).
 
 #### Supported Platforms
@@ -46,6 +46,7 @@ The definitive, open-source Swift framework for interfacing with generative AI.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Rabbitsync Automation Platform](docs/operations/RABBITSYNC_AUTOMATION_PLATFORM.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
@@ -343,6 +344,68 @@ let client: any LLMRequestHandling = Mistral.Client(apiKey: "YOUR_API_KEY")
 let client: any LLMRequestHandling = Groq.Client(apiKey: "YOUR_API_KEY")
 ```
 You can now use `client` as an interface to an LLM as provided by the underlying provider.
+
+## Agent Automation Blueprint (Goals, Tasks, Simulation)
+
+`LargeLanguageModels` includes an agent automation environment that turns a high-level goal and task list into a structured execution blueprint, then lets you simulate the same blueprint across different scenarios.
+
+```swift
+import AI
+import OpenAI
+
+let llm: any LLMRequestHandling = OpenAI.Client(apiKey: "YOUR_API_KEY")
+let environment = AbstractLLM.AgentAutomationEnvironment(llm: llm)
+
+let goal = AbstractLLM.AgentGoal(
+    name: "Release Readiness",
+    objective: "Prepare and validate a production release workflow",
+    successCriteria: "All checks pass and rollback path is documented"
+)
+
+let tasks = [
+    AbstractLLM.AgentTask(
+        name: "Validate CI coverage",
+        description: "Ensure critical workflows cover build, tests, and security scans",
+        expectedOutcome: "Coverage gaps identified and closed"
+    ),
+    AbstractLLM.AgentTask(
+        name: "Run deployment dry-run",
+        description: "Exercise deployment with non-production targets",
+        expectedOutcome: "Deployment checklist with pass/fail status"
+    ),
+]
+
+let context = AbstractLLM.AgentRunContext(
+    environmentSummary: "Swift package with GitHub Actions CI",
+    integrations: ["GitHub Actions", "CodeQL"],
+    constraints: ["No downtime", "Reversible rollout"]
+)
+
+let blueprint = try await environment.execute(
+    goal: goal,
+    tasks: tasks,
+    context: context
+)
+
+let scenarios = [
+    AbstractLLM.AgentSimulationScenario(
+        name: "Primary path",
+        input: "CI is healthy and dependencies are current"
+    ),
+    AbstractLLM.AgentSimulationScenario(
+        name: "Degraded CI",
+        input: "Intermittent test failures in nightly jobs",
+        assumptions: ["Preserve release date if risk remains acceptable"]
+    ),
+]
+
+let simulation = try await environment.simulate(
+    goal: goal,
+    tasks: tasks,
+    context: context,
+    scenarios: scenarios
+)
+```
 
 ## Supported Models
 Each AI Client supports multiple models. For example:
@@ -762,6 +825,7 @@ return embeddings.data.first?.embedding.description
 |----------|----------|
 | **[docs/README.md](docs/README.md)** | Documentation index |
 | **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Full architecture, products vs targets, Mermaid graph, protocol matrix, tests |
+| **[docs/operations/RABBITSYNC_AUTOMATION_PLATFORM.md](docs/operations/RABBITSYNC_AUTOMATION_PLATFORM.md)** | CI, security, load-ramp, backup/restore, and release gate automation |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Dev setup, coding guidelines, how to add a provider |
 | **[CHANGELOG.md](CHANGELOG.md)** | Release notes and unreleased changes |
 | **[LICENSE](LICENSE)** | MIT License text |
